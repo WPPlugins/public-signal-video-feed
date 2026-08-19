@@ -1,0 +1,295 @@
+/* ==========================================================================
+   Video Feed Plugin: Admin Styles
+   ========================================================================== */
+
+.psvf-admin-wrap {
+    max-width: 1050px;
+    margin: 20px 20px 20px 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.psvf-admin-header {
+    background: #fff;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    border: 1px solid #e2e4e7;
+}
+
+.psvf-admin-header-inner {
+    display: flex;
+    align-items: center;
+}
+
+.psvf-admin-header-icon {
+    background: var(--wp-admin-theme-color, #3858e9);
+    color: #fff;
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 20px;
+}
+
+.psvf-admin-header-icon .dashicons {
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+}
+
+.psvf-admin-header h1 {
+    margin: 0 0 5px 0;
+    font-size: 1.6rem;
+    font-weight: 600;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.psvf-admin-header p {
+    margin: 0;
+    color: #646970;
+    font-size: 1.05rem;
+}
+
+.psvf-admin-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 25px;
+}
+
+.psvf-card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    border: 1px solid #e2e4e7;
+    margin-bottom: 25px;
+    overflow: hidden;
+}
+
+.psvf-card-header {
+    background: #fbfbfc;
+    padding: 15px 25px;
+    border-bottom: 1px solid #e2e4e7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.psvf-card-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.psvf-status-badge {
+    align-items: center;
+    border: 1px solid #dcdcde;
+    border-radius: 999px;
+    color: #50575e;
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    gap: 6px;
+    line-height: 1.4;
+    padding: 4px 10px;
+}
+
+.psvf-status-dot {
+    background: #d63638;
+    border-radius: 50%;
+    display: inline-block;
+    height: 8px;
+    width: 8px;
+}
+
+.psvf-status-configured .psvf-status-dot {
+    background: #008a20;
+}
+
+.psvf-card-body {
+    padding: 25px;
+}
+
+.psvf-card-body > :first-child {
+    margin-top: 0;
+}
+
+.psvf-card-body > :last-child {
+    margin-bottom: 0;
+}
+
+.psvf-form-row {
+    margin-bottom: 20px;
+}
+
+.psvf-form-row:last-child {
+    margin-bottom: 0;
+}
+
+.psvf-form-row label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #1d2327;
+}
+
+.psvf-input {
+    width: 100%;
+    max-width: 400px;
+    padding: 10px 12px;
+    border: 1px solid #8c8f94;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.psvf-input-small {
+    max-width: 100px;
+}
+
+.psvf-input:focus {
+    border-color: var(--wp-admin-theme-color, #3858e9);
+    box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
+    outline: none;
+}
+
+.psvf-color-control {
+    align-items: center;
+    display: flex;
+    gap: 10px;
+}
+
+.psvf-color-control .psvf-input {
+    flex: 1 1 auto;
+}
+
+.psvf-color-preview {
+    --psvf-preview-color: transparent;
+    background-color: #fff;
+    background-image:
+        linear-gradient(45deg, #dcdcde 25%, transparent 25%),
+        linear-gradient(-45deg, #dcdcde 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #dcdcde 75%),
+        linear-gradient(-45deg, transparent 75%, #dcdcde 75%);
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    background-size: 16px 16px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    box-sizing: border-box;
+    display: inline-block;
+    flex: 0 0 auto;
+    height: 38px;
+    overflow: hidden;
+    position: relative;
+    width: 38px;
+}
+
+.psvf-color-preview::after {
+    background: var(--psvf-preview-color);
+    content: "";
+    inset: 0;
+    position: absolute;
+}
+
+.psvf-color-preview-invalid {
+    border-color: #d63638;
+}
+
+.psvf-help-text,
+.psvf-admin-muted {
+    color: #646970;
+    font-size: 13px;
+}
+
+.psvf-help-text {
+    display: block;
+    margin-top: 6px;
+    font-style: italic;
+}
+
+.psvf-admin-note {
+    margin-top: 0;
+    margin-bottom: 20px;
+    color: #646970;
+    font-size: 14px;
+}
+
+.psvf-admin-text {
+    margin: 0 0 16px 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.psvf-admin-footer {
+    margin-top: 0;
+    font-size: 14px;
+}
+
+.psvf-submit-row {
+    margin-bottom: 40px;
+}
+
+.psvf-cache-form {
+    margin-top: 15px;
+}
+
+.psvf-full-width-button {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+}
+
+.psvf-code-snippet {
+    display: block;
+    padding: 12px;
+    background: #f0f0f1;
+    border-left: 4px solid var(--wp-admin-theme-color, #3858e9);
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 13px;
+    margin: 8px 0 18px 0;
+    color: #1d2327;
+    line-height: 1.5;
+}
+
+.psvf-code-heading {
+    font-size: 14px;
+    line-height: 1.4;
+    margin: 22px 0 8px 0;
+}
+
+.psvf-list {
+    list-style: disc;
+    margin-left: 20px;
+    color: #50575e;
+    font-size: 14px;
+}
+
+.psvf-list li {
+    margin-bottom: 8px;
+}
+
+@media (max-width: 900px) {
+    .psvf-admin-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .psvf-card-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .psvf-color-control {
+        align-items: stretch;
+    }
+}

@@ -1,0 +1,47 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "public-signal/video-feed",
+    "version": "1.0.0",
+    "title": "Video Feed",
+    "category": "embed",
+    "icon": "playlist-video",
+    "description": "Add a video feed that displays public playlist content pulled from YouTube.",
+    "keywords": [ "youtube", "playlist", "video" ],
+    "textdomain": "public-signal-video-feed",
+    "attributes": {
+        "url": {
+            "type": "string",
+            "default": ""
+        },
+        "layout": {
+            "type": "string",
+            "default": "grid"
+        },
+        "limit": {
+            "type": "number",
+            "default": 0
+        },
+        "showChannel": {
+            "type": "boolean",
+            "default": true
+        },
+        "cardBackgroundColor": {
+            "type": "string"
+        },
+        "titleColor": {
+            "type": "string"
+        },
+        "metaColor": {
+            "type": "string"
+        },
+        "borderColor": {
+            "type": "string"
+        }
+    },
+    "supports": {
+        "html": false
+    },
+    "editorScript": "psvf-block-editor-script",
+    "style": "psvf-public-style"
+}
