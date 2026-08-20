@@ -2,9 +2,9 @@
 Contributors: owenmccostis
 Tags: youtube, video, playlist, embed, accessibility
 Requires at least: 6.3
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Embed YouTube playlist feeds with live block previews, accessible playback, and flexible styling.
@@ -15,7 +15,7 @@ Public Signal Video Feed is a YouTube playlist feed plugin for WordPress. It pro
 
 Features include:
 
-* Video Feed block with a non-interactive live editor preview.
+* Video Feed block with a live editor preview.
 * YouTube playlist feed shortcode.
 * Grid and list layouts.
 * Optional video limit and channel display controls.
@@ -108,11 +108,20 @@ The plugin shows a generic availability message and provides a YouTube playlist 
 
 == Changelog ==
 
+= 1.0.1 =
+
+* Improved compatibility with the fully iframed block editor in WordPress 7.1.
+* Tested with WordPress 7.1.
+
 = 1.0.0 =
 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+
+WordPress 7.1 compatibility update for block editor previews.
 
 = 1.0.0 =
 

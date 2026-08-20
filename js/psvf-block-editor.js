@@ -22,7 +22,8 @@
     const __ = i18n.__;
 
     function stopPreviewInteraction(event) {
-        if (!(event.target instanceof Element) || !event.target.closest('a, .psvf-open-modal, iframe')) {
+        // Iframed editors use a separate DOM realm, so avoid realm-sensitive instanceof checks.
+        if (!event.target || typeof event.target.closest !== 'function' || !event.target.closest('a, .psvf-open-modal, iframe')) {
             return;
         }
 
