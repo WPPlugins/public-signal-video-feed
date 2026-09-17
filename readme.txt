@@ -4,7 +4,7 @@ Tags: youtube, video, playlist, embed, accessibility
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Embed YouTube playlist feeds with live block previews, accessible playback, and flexible styling.
@@ -30,7 +30,7 @@ This plugin requires a YouTube Data API v3 key supplied by the site administrato
 
 Public Signal Video Feed relies on services provided by Google and YouTube to retrieve and display playlist content.
 
-When an uncached feed or block editor preview is rendered, the site sends the configured YouTube Data API key, the playlist identifier, and a pagination token when needed to the YouTube Data API endpoint at https://www.googleapis.com/youtube/v3/playlistItems. The API response is normalized and stored temporarily in WordPress transients for the configured cache duration.
+When an uncached feed or block editor preview is rendered, the site sends the configured YouTube Data API key, the playlist identifier, and a pagination token when needed to the YouTube Data API endpoint at https://www.googleapis.com/youtube/v3/playlistItems. The API response is normalized and stored temporarily in WordPress transients for the configured freshness period, with up to 24 additional hours of retention for recovery when a refresh fails.
 
 Playlist thumbnail images load in a visitor's browser from the YouTube or Google-hosted image URLs returned by the API. The normal YouTube iframe player loads after a visitor selects a video. If API playlist data is unavailable, a fallback YouTube playlist iframe may load when the page loads. These browser requests can transmit technical information such as the visitor's IP address, browser user agent, referrer, and cookies to Google or YouTube.
 
@@ -83,6 +83,12 @@ Yes. The plugin uses the YouTube Data API v3 to retrieve playlist video details.
 
 Yes. Playlist data is cached with WordPress transients. You can adjust the cache duration in Settings > Video Feed.
 
+Changing the API key or cache duration automatically invalidates existing caches. If a refresh fails, the last successful response may be used for up to 24 hours after its freshness period, with retries no more often than every 10 minutes. Failed pagination is never cached as a successful partial playlist.
+
+= How many playlist items can be retrieved? =
+
+Each refresh retrieves up to 500 playlist items within an eight-second request budget. Private, deleted, or malformed items may reduce the displayed count. The block and shortcode display limit applies after retrieval. Concurrent visitors share one refresh per playlist. Larger playlists should be split into smaller playlists when all items need to be displayed.
+
 = Can I still use the shortcode? =
 
 Yes. The block and shortcode are both supported. The block uses the same frontend rendering as the shortcode.
@@ -108,6 +114,13 @@ The plugin shows a generic availability message and provides a YouTube playlist 
 
 == Changelog ==
 
+= 1.0.2 =
+
+* Improved accessibility, keyboard navigation, and responsive video display.
+* Improved cache reliability and handling of plugin setting changes.
+* Improved settings validation and localized video timestamps.
+* Improved Multisite uninstall cleanup.
+
 = 1.0.1 =
 
 * Improved compatibility with the fully iframed block editor in WordPress 7.1.
@@ -118,6 +131,10 @@ The plugin shows a generic availability message and provides a YouTube playlist 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+
+Improves cache reliability, keyboard accessibility, responsive layouts, settings validation, and Multisite data cleanup. Playlist data refreshes using the new cache format.
 
 = 1.0.1 =
 

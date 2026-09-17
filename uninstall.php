@@ -1,6 +1,6 @@
 <?php
 /**
- * Remove Public Signal Video Feed settings and cached playlist data.
+ * Remove settings, credentials, and caches from every site using the plugin.
  *
  * @package PublicSignalVideoFeed
  */
@@ -9,27 +9,45 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-$psvf_cache_keys = get_option( 'psvf_cache_keys', array() );
+require_once __DIR__ . '/includes/psvf-cache.php';
 
-if ( is_array( $psvf_cache_keys ) ) {
-	foreach ( $psvf_cache_keys as $psvf_cache_key ) {
-		if ( is_string( $psvf_cache_key ) && 0 === strpos( $psvf_cache_key, 'psvf_yt_' ) ) {
-			delete_transient( $psvf_cache_key );
-		}
+/**
+ * Remove plugin data in the current site's option and transient namespaces.
+ *
+ * @return void
+ */
+function psvf_uninstall_site() {
+	psvf_cleanup_cache_records( true );
+	wp_clear_scheduled_hook( 'psvf_prune_caches' );
+
+	foreach ( array( 'psvf_youtube_api_key', 'psvf_cache_duration', 'psvf_color_bg', 'psvf_color_title', 'psvf_color_meta', 'psvf_color_border', 'psvf_cache_buster', 'psvf_cache_keys' ) as $option ) {
+		delete_option( $option );
 	}
 }
 
-$psvf_options = array(
-	'psvf_youtube_api_key',
-	'psvf_cache_duration',
-	'psvf_color_bg',
-	'psvf_color_title',
-	'psvf_color_meta',
-	'psvf_color_border',
-	'psvf_cache_buster',
-	'psvf_cache_keys',
-);
-
-foreach ( $psvf_options as $psvf_option ) {
-	delete_option( $psvf_option );
+if ( is_multisite() ) {
+	$psvf_offset = 0;
+	do {
+		$psvf_sites = get_sites(
+			array(
+				'fields'  => 'ids',
+				'number'  => 100,
+				'offset'  => $psvf_offset,
+				'orderby' => 'id',
+				'order'   => 'ASC',
+			)
+		);
+		foreach ( $psvf_sites as $psvf_site_id ) {
+			switch_to_blog( $psvf_site_id );
+			try {
+				psvf_uninstall_site();
+			} finally {
+				restore_current_blog();
+			}
+		}
+		$psvf_count   = count( $psvf_sites );
+		$psvf_offset += $psvf_count;
+	} while ( 100 === $psvf_count );
+} else {
+	psvf_uninstall_site();
 }

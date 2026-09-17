@@ -3,7 +3,7 @@
  * Plugin Name: Public Signal Video Feed
  * Plugin URI: https://publicsignal.net/video-feed/
  * Description: Lightweight YouTube playlist feeds with accessible playback, live block editor previews, and flexible styling.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * Author: Owen McCostis
@@ -20,10 +20,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PSVF_PLUGIN_VERSION', '1.0.1' );
+define( 'PSVF_PLUGIN_VERSION', '1.0.2' );
 define( 'PSVF_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PSVF_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'PSVF_YOUTUBE_API_BASE', 'https://www.googleapis.com/youtube/v3/playlistItems' );
+
+require_once PSVF_PLUGIN_DIR . 'includes/psvf-cache.php';
+add_action( 'psvf_prune_caches', 'psvf_cleanup_cache_records' );
+add_action( 'updated_option', 'psvf_invalidate_integration_cache' );
+add_action( 'added_option', 'psvf_invalidate_integration_cache' );
+add_action( 'deleted_option', 'psvf_invalidate_integration_cache' );
 
 /**
  * Version assets by file modification time so admin and frontend CSS updates are not cached stale.
@@ -309,10 +315,20 @@ function psvf_register_settings() {
 	register_setting( 'psvf_settings_group', 'psvf_youtube_api_key', 'sanitize_text_field' );
 	register_setting( 'psvf_settings_group', 'psvf_cache_duration', 'psvf_sanitize_cache_duration' );
 
-	register_setting( 'psvf_settings_group', 'psvf_color_bg', 'psvf_sanitize_color_value' );
-	register_setting( 'psvf_settings_group', 'psvf_color_title', 'psvf_sanitize_color_value' );
-	register_setting( 'psvf_settings_group', 'psvf_color_meta', 'psvf_sanitize_color_value' );
-	register_setting( 'psvf_settings_group', 'psvf_color_border', 'psvf_sanitize_color_value' );
+	foreach ( array( 'psvf_color_bg', 'psvf_color_title', 'psvf_color_meta', 'psvf_color_border' ) as $option ) {
+		register_setting(
+			'psvf_settings_group',
+			$option,
+			function ( $value ) use ( $option ) {
+				$sanitized = psvf_sanitize_color_value( $value );
+				if ( '' === $sanitized && ( ! is_string( $value ) || '' !== trim( $value ) ) ) {
+					add_settings_error( $option, $option . '_invalid', __( 'Invalid color. Use a hex color or CSS variable, or leave the field empty to inherit site colors. The previous color was preserved.', 'public-signal-video-feed' ) );
+					return get_option( $option, '' );
+				}
+				return $sanitized;
+			}
+		);
+	}
 }
 add_action( 'admin_init', 'psvf_register_settings' );
 
@@ -355,15 +371,17 @@ function psvf_render_settings_page() {
 	$has_api_key  = '' !== trim( (string) get_option( 'psvf_youtube_api_key' ) );
 	$status_class = $has_api_key ? 'psvf-status-configured' : 'psvf-status-unconfigured';
 	?>
-	<div class="wrap psvf-admin-wrap">
+		<div class="wrap psvf-admin-wrap">
 		<header class="psvf-admin-header">
 			<div class="psvf-admin-header-inner">
 				<div class="psvf-admin-header-icon">
 					<span class="dashicons dashicons-playlist-video" aria-hidden="true"></span>
 				</div>
-				<div>
+				<div class="psvf-admin-header-copy">
 					<h1><?php echo esc_html__( 'Video Feed Settings', 'public-signal-video-feed' ); ?></h1>
 					<p><?php echo esc_html__( 'Embed YouTube playlist feeds directly on your website.', 'public-signal-video-feed' ); ?></p>
+					<?php // WordPress renders Settings API notices and moves them after this marker. ?>
+					<hr class="wp-header-end" />
 				</div>
 			</div>
 		</header>
@@ -416,30 +434,34 @@ function psvf_render_settings_page() {
 							<div class="psvf-form-row">
 								<label for="psvf_color_bg"><?php echo esc_html__( 'Card Background Color', 'public-signal-video-feed' ); ?></label>
 								<div class="psvf-color-control">
-										<input type="text" id="psvf_color_bg" name="psvf_color_bg" value="<?php echo esc_attr( $c_bg ); ?>" class="psvf-input" data-psvf-color-input="psvf_color_bg" placeholder="<?php echo esc_attr__( 'Site default', 'public-signal-video-feed' ); ?>" />
+										<input type="text" id="psvf_color_bg" name="psvf_color_bg" value="<?php echo esc_attr( $c_bg ); ?>" aria-describedby="psvf_color_bg-error" class="psvf-input" data-psvf-color-input="psvf_color_bg" placeholder="<?php echo esc_attr__( 'Site default', 'public-signal-video-feed' ); ?>" />
 										<span class="psvf-color-preview" data-psvf-color-preview="psvf_color_bg" style="--psvf-preview-color: <?php echo esc_attr( '' !== $c_bg ? $c_bg : 'transparent' ); ?>;" role="img" aria-label="<?php echo esc_attr__( 'Selected card background color preview', 'public-signal-video-feed' ); ?>"></span>
 								</div>
+								<p id="psvf_color_bg-error" class="psvf-color-error" role="status" hidden><?php echo esc_html__( 'Enter a valid hex color or CSS variable, or leave empty. Invalid input will not replace the saved color.', 'public-signal-video-feed' ); ?></p>
 							</div>
 							<div class="psvf-form-row">
 								<label for="psvf_color_title"><?php echo esc_html__( 'Title Text Color', 'public-signal-video-feed' ); ?></label>
 								<div class="psvf-color-control">
-										<input type="text" id="psvf_color_title" name="psvf_color_title" value="<?php echo esc_attr( $c_title ); ?>" class="psvf-input" data-psvf-color-input="psvf_color_title" placeholder="<?php echo esc_attr__( 'Site default', 'public-signal-video-feed' ); ?>" />
+										<input type="text" id="psvf_color_title" name="psvf_color_title" value="<?php echo esc_attr( $c_title ); ?>" aria-describedby="psvf_color_title-error" class="psvf-input" data-psvf-color-input="psvf_color_title" placeholder="<?php echo esc_attr__( 'Site default', 'public-signal-video-feed' ); ?>" />
 										<span class="psvf-color-preview" data-psvf-color-preview="psvf_color_title" style="--psvf-preview-color: <?php echo esc_attr( '' !== $c_title ? $c_title : 'transparent' ); ?>;" role="img" aria-label="<?php echo esc_attr__( 'Selected title text color preview', 'public-signal-video-feed' ); ?>"></span>
 								</div>
+								<p id="psvf_color_title-error" class="psvf-color-error" role="status" hidden><?php echo esc_html__( 'Enter a valid hex color or CSS variable, or leave empty. Invalid input will not replace the saved color.', 'public-signal-video-feed' ); ?></p>
 							</div>
 							<div class="psvf-form-row">
 								<label for="psvf_color_meta"><?php echo esc_html__( 'Secondary Text Color', 'public-signal-video-feed' ); ?></label>
 								<div class="psvf-color-control">
-										<input type="text" id="psvf_color_meta" name="psvf_color_meta" value="<?php echo esc_attr( $c_meta ); ?>" class="psvf-input" data-psvf-color-input="psvf_color_meta" placeholder="<?php echo esc_attr__( 'Site default', 'public-signal-video-feed' ); ?>" />
+										<input type="text" id="psvf_color_meta" name="psvf_color_meta" value="<?php echo esc_attr( $c_meta ); ?>" aria-describedby="psvf_color_meta-error" class="psvf-input" data-psvf-color-input="psvf_color_meta" placeholder="<?php echo esc_attr__( 'Site default', 'public-signal-video-feed' ); ?>" />
 										<span class="psvf-color-preview" data-psvf-color-preview="psvf_color_meta" style="--psvf-preview-color: <?php echo esc_attr( '' !== $c_meta ? $c_meta : 'transparent' ); ?>;" role="img" aria-label="<?php echo esc_attr__( 'Selected secondary text color preview', 'public-signal-video-feed' ); ?>"></span>
 								</div>
+								<p id="psvf_color_meta-error" class="psvf-color-error" role="status" hidden><?php echo esc_html__( 'Enter a valid hex color or CSS variable, or leave empty. Invalid input will not replace the saved color.', 'public-signal-video-feed' ); ?></p>
 							</div>
 							<div class="psvf-form-row">
 								<label for="psvf_color_border"><?php echo esc_html__( 'Border Color', 'public-signal-video-feed' ); ?></label>
 								<div class="psvf-color-control">
-										<input type="text" id="psvf_color_border" name="psvf_color_border" value="<?php echo esc_attr( $c_border ); ?>" class="psvf-input" data-psvf-color-input="psvf_color_border" placeholder="<?php echo esc_attr__( 'Site default', 'public-signal-video-feed' ); ?>" />
+										<input type="text" id="psvf_color_border" name="psvf_color_border" value="<?php echo esc_attr( $c_border ); ?>" aria-describedby="psvf_color_border-error" class="psvf-input" data-psvf-color-input="psvf_color_border" placeholder="<?php echo esc_attr__( 'Site default', 'public-signal-video-feed' ); ?>" />
 										<span class="psvf-color-preview" data-psvf-color-preview="psvf_color_border" style="--psvf-preview-color: <?php echo esc_attr( '' !== $c_border ? $c_border : 'transparent' ); ?>;" role="img" aria-label="<?php echo esc_attr__( 'Selected border color preview', 'public-signal-video-feed' ); ?>"></span>
 								</div>
+								<p id="psvf_color_border-error" class="psvf-color-error" role="status" hidden><?php echo esc_html__( 'Enter a valid hex color or CSS variable, or leave empty. Invalid input will not replace the saved color.', 'public-signal-video-feed' ); ?></p>
 								<span class="psvf-help-text"><?php echo esc_html__( 'Border colors with a transparent alpha channel disable card borders. Fully opaque four- and eight-digit hex colors remain visible.', 'public-signal-video-feed' ); ?></span>
 							</div>
 						</div>
@@ -466,7 +488,7 @@ function psvf_render_settings_page() {
 
 						<h3 class="psvf-code-heading"><?php echo esc_html__( 'Available Parameters:', 'public-signal-video-feed' ); ?></h3>
 						<code class="psvf-code-snippet"><strong>layout:</strong> <?php echo esc_html__( 'grid or list. Defaults to grid.', 'public-signal-video-feed' ); ?></code>
-						<code class="psvf-code-snippet"><strong>limit:</strong> <?php echo esc_html__( 'Max videos to show as an integer. Defaults to all.', 'public-signal-video-feed' ); ?></code>
+						<code class="psvf-code-snippet"><strong>limit:</strong> <?php echo esc_html__( 'Max videos to show as an integer. Defaults to all retrieved videos, up to 500 playlist items.', 'public-signal-video-feed' ); ?></code>
 						<code class="psvf-code-snippet"><strong>show_channel:</strong> <?php echo esc_html__( 'true or false. Defaults to true.', 'public-signal-video-feed' ); ?></code>
 					</div>
 				</div>
@@ -494,44 +516,6 @@ function psvf_render_settings_page() {
 }
 
 /**
- * Remember a generated playlist transient so it can be cleared explicitly.
- *
- * @param string $cache_key Playlist transient key.
- * @return void
- */
-function psvf_track_cache_key( $cache_key ) {
-	$cache_keys = get_option( 'psvf_cache_keys', array() );
-
-	if ( ! is_array( $cache_keys ) ) {
-		$cache_keys = array();
-	}
-
-	if ( ! in_array( $cache_key, $cache_keys, true ) ) {
-		$cache_keys[] = $cache_key;
-		update_option( 'psvf_cache_keys', $cache_keys, false );
-	}
-}
-
-/**
- * Delete every tracked playlist transient and reset the cache-key index.
- *
- * @return void
- */
-function psvf_delete_tracked_caches() {
-	$cache_keys = get_option( 'psvf_cache_keys', array() );
-
-	if ( is_array( $cache_keys ) ) {
-		foreach ( $cache_keys as $cache_key ) {
-			if ( is_string( $cache_key ) && 0 === strpos( $cache_key, 'psvf_yt_' ) ) {
-				delete_transient( $cache_key );
-			}
-		}
-	}
-
-	delete_option( 'psvf_cache_keys' );
-}
-
-/**
  * Delete playlist caches after the admin clicks "Clear Playlist Caches".
  *
  * @return void
@@ -544,9 +528,6 @@ function psvf_handle_cache_clearing() {
 	check_admin_referer( 'psvf_clear_caches_action', 'psvf_clear_caches_nonce' );
 
 	psvf_delete_tracked_caches();
-
-	// Keep the versioned key as a safeguard for cache entries created before tracking completed.
-	update_option( 'psvf_cache_buster', time() );
 
 	// Store a short user-scoped flag so the redirect URL can stay clean.
 	set_transient( 'psvf_cache_cleared_' . get_current_user_id(), 1, 30 );
@@ -637,21 +618,93 @@ function psvf_fetch_playlist_data( $playlist_id ) {
 		return false;
 	}
 
-	$buster    = get_option( 'psvf_cache_buster', '1' );
-	$buster    = is_scalar( $buster ) ? (string) $buster : '1';
-	$cache_key = 'psvf_yt_' . md5( $playlist_id . $buster );
+	$hours     = psvf_sanitize_cache_duration( get_option( 'psvf_cache_duration', 12 ) );
+	$cache_key = psvf_get_playlist_cache_key( $playlist_id );
+	$cached    = get_transient( $cache_key );
+	$now       = time();
+	$stale     = is_array( $cached ) && isset( $cached['videos'], $cached['expires'], $cached['fresh_until'], $cached['retry_after'] ) && is_array( $cached['videos'] ) && $cached['expires'] > $now ? $cached['videos'] : false;
 
-	$cached_data = get_transient( $cache_key );
-	if ( false !== $cached_data ) {
-		return is_array( $cached_data ) ? $cached_data : false;
+	if ( false !== $stale && ( $cached['fresh_until'] > $now || $cached['retry_after'] > $now ) ) {
+		return $stale;
 	}
 
+	$lease = psvf_acquire_refresh_lock( $cache_key );
+	if ( false === $lease ) {
+		return $stale;
+	}
+
+	try {
+		// Another worker may have completed between our cache read and lock acquisition.
+		$latest = get_transient( $cache_key );
+		if ( is_array( $latest ) && isset( $latest['videos'], $latest['expires'], $latest['fresh_until'], $latest['retry_after'] ) && is_array( $latest['videos'] ) && $latest['expires'] > time() && max( $latest['fresh_until'], $latest['retry_after'] ) > time() ) {
+			return $latest['videos'];
+		}
+
+		$videos = psvf_request_playlist_data( $playlist_id, $api_key );
+		$now    = time();
+		if ( false !== $videos ) {
+			$cached = array(
+				'videos'      => $videos,
+				'fresh_until' => $now + $hours * HOUR_IN_SECONDS,
+				'expires'     => $now + $hours * HOUR_IN_SECONDS + DAY_IN_SECONDS,
+				'retry_after' => 0,
+			);
+		} elseif ( false !== $stale && $cached['expires'] > $now ) {
+			// Keep the original stale deadline; outages must not extend retention forever.
+			$cached['retry_after'] = $now + 10 * MINUTE_IN_SECONDS;
+		} else {
+			$cached = array(
+				'videos'      => array(),
+				'fresh_until' => 0,
+				'expires'     => $now + 10 * MINUTE_IN_SECONDS,
+				'retry_after' => $now + 10 * MINUTE_IN_SECONDS,
+			);
+		}
+
+		// Do not publish a response after settings changes or a manual cache clear.
+		if ( psvf_get_playlist_cache_key( $playlist_id ) === $cache_key ) {
+			psvf_track_cache_key( $cache_key, $cached['expires'] );
+			set_transient( $cache_key, $cached, max( 1, $cached['expires'] - time() ) );
+		}
+		return $cached['videos'];
+	} finally {
+		psvf_delete_owned_option( 'psvf_refresh_' . $cache_key, $lease );
+	}
+}
+
+/**
+ * Include the cache schema and integration settings in each playlist identity.
+ *
+ * @param string $playlist_id Playlist identifier.
+ * @return string Transient key without plaintext credentials.
+ */
+function psvf_get_playlist_cache_key( $playlist_id ) {
+	return 'psvf_yt_' . md5( wp_json_encode( array( 2, $playlist_id, get_option( 'psvf_cache_buster', '1' ), get_option( 'psvf_youtube_api_key', '' ), get_option( 'psvf_cache_duration', 12 ) ) ) );
+}
+
+/**
+ * Retrieve at most 500 playlist items within an eight-second HTTP budget.
+ *
+ * Failed pagination is never treated as a complete response. The documented
+ * 500-item ceiling is intentional; transport or malformed-response truncation is not.
+ *
+ * @param string $playlist_id Playlist identifier.
+ * @param string $api_key     Configured API key.
+ * @return array|false Normalized records, or false on any failed page.
+ */
+function psvf_request_playlist_data( $playlist_id, $api_key ) {
 	$all_videos      = array();
 	$next_page_token = '';
 	$max_loops       = 10;
 	$loop_count      = 0;
+	$seen_tokens     = array();
+	$deadline        = microtime( true ) + 8;
 
 	do {
+		$remaining = $deadline - microtime( true );
+		if ( $remaining <= 0 ) {
+			return false;
+		}
 		// Build API URLs through WordPress helpers so query values are encoded consistently.
 		$api_args = array(
 			'part'       => 'snippet,contentDetails',
@@ -668,19 +721,20 @@ function psvf_fetch_playlist_data( $playlist_id ) {
 		$response = wp_remote_get(
 			$api_url,
 			array(
-				'timeout'     => 15,
-				'redirection' => 3,
-				'user-agent'  => 'Public Signal Video Feed/' . PSVF_PLUGIN_VERSION,
+				'timeout'             => min( 5, $remaining ),
+				'redirection'         => 0,
+				'limit_response_size' => 2 * MB_IN_BYTES,
+				'user-agent'          => 'Public Signal Video Feed/' . PSVF_PLUGIN_VERSION,
 			)
 		);
 
 		if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
-			break;
+			return false;
 		}
 
 		$body = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $body ) ) {
-			break;
+		if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $body ) || ! isset( $body['items'] ) || ! is_array( $body['items'] ) || microtime( true ) > $deadline ) {
+			return false;
 		}
 
 		if ( isset( $body['items'] ) && is_array( $body['items'] ) ) {
@@ -730,27 +784,23 @@ function psvf_fetch_playlist_data( $playlist_id ) {
 					'title'   => $title,
 					'channel' => $channel,
 					'thumb'   => $thumbnail,
-					'date'    => $timestamp ? wp_date( get_option( 'date_format' ), $timestamp ) : '',
+					'date'    => false !== $timestamp ? $timestamp : null,
 				);
 			}
 		}
 
-		$next_page_token = isset( $body['nextPageToken'] ) && is_string( $body['nextPageToken'] ) ? sanitize_text_field( $body['nextPageToken'] ) : '';
+		if ( isset( $body['nextPageToken'] ) && ! is_string( $body['nextPageToken'] ) ) {
+			return false;
+		}
+		$next_page_token = isset( $body['nextPageToken'] ) ? sanitize_text_field( $body['nextPageToken'] ) : '';
+		if ( $next_page_token && in_array( $next_page_token, $seen_tokens, true ) ) {
+			return false;
+		}
+		$seen_tokens[] = $next_page_token;
 		++$loop_count;
 	} while ( $next_page_token && $loop_count < $max_loops );
 
-	if ( ! empty( $all_videos ) ) {
-		$cache_hours = psvf_sanitize_cache_duration( get_option( 'psvf_cache_duration', 12 ) );
-		set_transient( $cache_key, $all_videos, $cache_hours * HOUR_IN_SECONDS );
-		psvf_track_cache_key( $cache_key );
-		return $all_videos;
-	}
-
-	// Cache failures briefly so traffic spikes do not hammer YouTube during outages or quota errors.
-	set_transient( $cache_key, array(), 10 * MINUTE_IN_SECONDS );
-	psvf_track_cache_key( $cache_key );
-
-	return false;
+	return $all_videos;
 }
 
 /**
@@ -890,7 +940,7 @@ function psvf_render_video_feed( $atts, $color_overrides = array() ) {
 						data-videoid="<?php echo esc_attr( $video['id'] ); ?>"
 						aria-label="<?php echo esc_attr( $video_aria_label ); ?>">
 				<?php else : ?>
-					<span class="psvf-thumb-link psvf-preview-disabled" aria-hidden="true">
+					<div class="psvf-thumb-link psvf-preview-disabled">
 				<?php endif; ?>
 
 					<div class="psvf-thumb-wrapper">
@@ -907,14 +957,14 @@ function psvf_render_video_feed( $atts, $color_overrides = array() ) {
 								<span class="psvf-channel"><?php echo esc_html( $video['channel'] ); ?></span>
 								<span class="psvf-sep" aria-hidden="true">&bull;</span>
 							<?php endif; ?>
-							<span class="psvf-date"><?php echo esc_html( $video['date'] ); ?></span>
+							<span class="psvf-date"><?php echo esc_html( isset( $video['date'] ) ? wp_date( get_option( 'date_format' ), $video['date'] ) : '' ); ?></span>
 						</div>
 					</div>
 
 				<?php if ( $interactive ) : ?>
 					</a>
 				<?php else : ?>
-					</span>
+					</div>
 				<?php endif; ?>
 			</article>
 		<?php endforeach; ?>
@@ -1035,14 +1085,15 @@ function psvf_inject_modal_html() {
 		return;
 	}
 	?>
-	<div id="psvf-modal-backdrop" class="psvf-modal-hidden" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr__( 'Video player', 'public-signal-video-feed' ); ?>" aria-hidden="true">
+	<dialog id="psvf-modal-backdrop" aria-label="<?php echo esc_attr__( 'Video player', 'public-signal-video-feed' ); ?>">
 		<div class="psvf-modal-container">
-			<button id="psvf-modal-close" type="button" aria-label="<?php echo esc_attr__( 'Close video', 'public-signal-video-feed' ); ?>">&times;</button>
+			<button id="psvf-modal-close" type="button" autofocus aria-label="<?php echo esc_attr__( 'Close video', 'public-signal-video-feed' ); ?>">&times;</button>
 			<div class="psvf-iframe-wrapper">
-				<iframe id="psvf-modal-iframe" src="" title="<?php echo esc_attr__( 'YouTube video player', 'public-signal-video-feed' ); ?>" tabindex="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+				<iframe id="psvf-modal-iframe" title="<?php echo esc_attr__( 'YouTube video player', 'public-signal-video-feed' ); ?>" tabindex="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 			</div>
+			<span id="psvf-modal-focus-end" tabindex="0"></span>
 		</div>
-	</div>
+	</dialog>
 	<?php
 }
 add_action( 'wp_footer', 'psvf_inject_modal_html' );

@@ -50,10 +50,14 @@
     line-height: 1.2;
 }
 
-.psvf-admin-header p {
+.psvf-admin-header-copy > p {
     margin: 0;
     color: #646970;
     font-size: 1.05rem;
+}
+
+.psvf-admin-header-copy > .notice {
+    margin: 16px 0 0;
 }
 
 .psvf-admin-grid {
@@ -201,6 +205,19 @@
 
 .psvf-color-preview-invalid {
     border-color: #d63638;
+}
+
+.psvf-color-error {
+    color: #b32d2e;
+    margin: 6px 0 0;
+}
+
+.psvf-color-control .psvf-input {
+    min-width: 0;
+}
+
+.psvf-code-snippet {
+    overflow-wrap: anywhere;
 }
 
 .psvf-help-text,
