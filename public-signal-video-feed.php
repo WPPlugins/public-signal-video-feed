@@ -3,7 +3,7 @@
  * Plugin Name: Public Signal Video Feed
  * Plugin URI: https://publicsignal.net/video-feed/
  * Description: Lightweight YouTube playlist feeds with accessible playback, live block editor previews, and flexible styling.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * Author: Owen McCostis
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PSVF_PLUGIN_VERSION', '1.0.2' );
+define( 'PSVF_PLUGIN_VERSION', '1.0.3' );
 define( 'PSVF_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PSVF_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'PSVF_YOUTUBE_API_BASE', 'https://www.googleapis.com/youtube/v3/playlistItems' );

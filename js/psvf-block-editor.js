@@ -100,7 +100,7 @@
                 }),
                 el(TextControl, {
                     label: __('Limit', 'public-signal-video-feed'),
-                    help: __('Use 0 to show all available videos.', 'public-signal-video-feed'),
+                    help: __('Use 0 to show all retrieved videos (up to 500 playlist items).', 'public-signal-video-feed'),
                     type: 'number',
                     min: 0,
                     value: attributes.limit,

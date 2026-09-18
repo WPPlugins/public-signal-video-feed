@@ -4,7 +4,7 @@ Tags: youtube, video, playlist, embed, accessibility
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Embed YouTube playlist feeds with live block previews, accessible playback, and flexible styling.
@@ -114,6 +114,10 @@ The plugin shows a generic availability message and provides a YouTube playlist 
 
 == Changelog ==
 
+= 1.0.3 =
+
+* Fixed outdated JavaScript files in version 1.0.2 that prevented the video player modal from displaying correctly.
+
 = 1.0.2 =
 
 * Improved accessibility, keyboard navigation, and responsive video display.
@@ -131,6 +135,10 @@ The plugin shows a generic availability message and provides a YouTube playlist 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.3 =
+
+Fixes the video player modal not displaying due to outdated JavaScript files in 1.0.2. Updating is recommended for all 1.0.2 installations.
 
 = 1.0.2 =
 

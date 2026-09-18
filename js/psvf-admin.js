@@ -16,13 +16,20 @@
                 return;
             }
 
+            const error = document.getElementById(input.id + '-error');
+            const invalid = value !== '' && !colorPattern.test(value);
+            input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+            if (error) {
+                error.hidden = !invalid;
+            }
+
             if (!value) {
                 preview.style.setProperty('--psvf-preview-color', 'transparent');
                 preview.classList.remove('psvf-color-preview-invalid');
                 return;
             }
 
-            if (!colorPattern.test(value)) {
+            if (invalid) {
                 preview.style.setProperty('--psvf-preview-color', 'transparent');
                 preview.classList.add('psvf-color-preview-invalid');
                 return;
