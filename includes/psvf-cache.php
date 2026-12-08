@@ -1,7 +1,10 @@
 <?php
 /**
- * Expiring cache tracking and refresh coordination, also used during uninstall.
+ * Playlist cache tracking and database-backed refresh leases.
  *
+ * This file can also be loaded by uninstall.php without the plugin bootstrap.
+ *
+ * @since 1.0.2
  * @package PublicSignalVideoFeed
  */
 
@@ -10,11 +13,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Remove an option only if it still belongs to the observed owner.
+ * Removes an option only when its stored value matches the observed value.
+ *
+ * Used for both lease ownership and tracking-record expiry checks. An exact
+ * match prevents cleanup from deleting a record replaced by another request.
+ *
+ * @since 1.0.2
+ *
+ * @global wpdb $wpdb WordPress database abstraction object.
  *
  * @param string $name  Internal option name.
  * @param string $value Observed database value.
- * @return bool Whether the row was removed.
+ * @return bool True if removed; false if no value matched or the query failed.
  */
 function psvf_delete_owned_option( $name, $value ) {
 	global $wpdb;
@@ -29,10 +39,18 @@ function psvf_delete_owned_option( $name, $value ) {
 }
 
 /**
- * Acquire a database-backed lease shared by all PHP workers and cache backends.
+ * Acquires an exclusive refresh lease in the current site's options table.
+ *
+ * Tokens contain a Unix expiry timestamp followed by a UUID, separated by a
+ * colon. The 30-second lease permits recovery after an interrupted refresh.
+ * Callers release a lease using its complete token, never its name alone.
+ *
+ * @since 1.0.2
+ *
+ * @global wpdb $wpdb WordPress database abstraction object.
  *
  * @param string $cache_key Playlist cache key.
- * @return string|false Lease token, or false when another worker is refreshing.
+ * @return string|false Lease token, or false if occupied or insertion failed.
  */
 function psvf_acquire_refresh_lock( $cache_key ) {
 	global $wpdb;
@@ -51,10 +69,17 @@ function psvf_acquire_refresh_lock( $cache_key ) {
 }
 
 /**
- * Track each transient independently so concurrent playlists cannot lose entries.
+ * Tracks a transient's retention deadline and schedules expiry cleanup.
+ *
+ * Independent, non-autoloaded options avoid concurrent updates to a shared
+ * playlist index. The deadline matches the transient's absolute expiry, not
+ * its freshness period. WP-Cron prunes expired records daily.
+ *
+ * @since 1.0.0
+ * @since 1.0.2 Replaced the shared index with independently expiring records.
  *
  * @param string $cache_key Cache key.
- * @param int    $expires   Absolute expiration time.
+ * @param int    $expires   Absolute expiration time as a Unix timestamp.
  * @return void
  */
 function psvf_track_cache_key( $cache_key, $expires ) {
@@ -65,16 +90,24 @@ function psvf_track_cache_key( $cache_key, $expires ) {
 }
 
 /**
- * Clean legacy tracking and current records in bounded database batches.
+ * Cleans legacy tracking, expired transients, and abandoned refresh leases.
  *
  * Transient deletion uses WordPress APIs, including persistent object caches.
- * Keyset pagination prevents skipped rows while entries are being removed.
+ * Keyset pagination uses batches of 100 to avoid skipping deleted rows.
+ * Active refreshes are skipped even during full cleanup. Their leases must
+ * expire or be released before a later cleanup can safely remove their data.
  *
- * @param bool $all Whether to remove live entries as well as expired entries.
+ * @since 1.0.2
+ *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
+ * @param bool $all Optional. Whether to include unexpired tracking records.
+ *                  Does not override active refresh leases. Default false.
  * @return void
  */
 function psvf_cleanup_cache_records( $all = false ) {
 	global $wpdb;
+	// Remove the pre-1.0.2 index as well as the transients it still tracks.
 	$legacy = get_option( 'psvf_cache_keys', array() );
 	if ( is_array( $legacy ) ) {
 		foreach ( $legacy as $key ) {
@@ -105,6 +138,7 @@ function psvf_cleanup_cache_records( $all = false ) {
 				$key   = substr( $row->option_name, strlen( 'psvf_cache_entry_' ) );
 				$lease = psvf_acquire_refresh_lock( $key );
 				if ( false === $lease ) {
+					// Cleanup and writers use the same lease to avoid deleting fresh data.
 					continue;
 				}
 				try {
@@ -123,7 +157,14 @@ function psvf_cleanup_cache_records( $all = false ) {
 }
 
 /**
- * Invalidate all current-site playlist data, including in-flight generations.
+ * Advances the current site's cache generation and removes available records.
+ *
+ * Subsequent requests use a different cache identity. In-flight requests
+ * are not canceled and may still write old-generation records; those records
+ * remain unreachable through the new identity and expire normally.
+ *
+ * @since 1.0.0
+ * @since 1.0.2 Added generation UUIDs and lease-aware cleanup.
  *
  * @return void
  */
@@ -133,7 +174,12 @@ function psvf_delete_tracked_caches() {
 }
 
 /**
- * React to integration changes through the Settings API, CLI, or option APIs.
+ * Invalidates playlist caches when integration options change.
+ *
+ * Receives the option name from the added_option, updated_option, and
+ * deleted_option actions so Settings API and programmatic writes agree.
+ *
+ * @since 1.0.2
  *
  * @param string $option Changed option name.
  * @return void

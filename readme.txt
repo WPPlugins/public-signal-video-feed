@@ -2,35 +2,36 @@
 Contributors: owenmccostis
 Tags: youtube, video, playlist, embed, accessibility
 Requires at least: 6.3
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Embed YouTube playlist feeds with live block previews, accessible playback, and flexible styling.
 
 == Description ==
 
-Public Signal Video Feed is a YouTube playlist feed plugin for WordPress. It provides a live block editor preview, a lightweight shortcode, transient-based API caching, responsive grid and list layouts, and a keyboard-friendly modal player.
+Display public YouTube playlists using the Video Feed block or shortcode.
 
 Features include:
 
-* Video Feed block with a live editor preview.
-* YouTube playlist feed shortcode.
-* Grid and list layouts.
-* Optional video limit and channel display controls.
-* Cached API responses to reduce quota usage.
-* Frontend fallback link and playlist embed when API data is unavailable.
-* Keyboard-friendly modal playback with focus management.
-* Global visual defaults with optional per-block color overrides.
+* Live block editor preview and responsive grid or list layouts.
+* Video limits, channel display, and optional Pagination or Load more.
+* Keyboard-friendly playback, focus management, and navigation announcements.
+* Cached playlist data and a playlist fallback when API data is unavailable.
+* Global colors, per-block overrides, and opt-in card shadows and hover lift.
 
 This plugin requires a YouTube Data API v3 key supplied by the site administrator.
+
+For setup and usage guides, see the [Public Signal Video Feed documentation](https://publicsignal.net/video-feed/docs/).
 
 = External Services =
 
 Public Signal Video Feed relies on services provided by Google and YouTube to retrieve and display playlist content.
 
 When an uncached feed or block editor preview is rendered, the site sends the configured YouTube Data API key, the playlist identifier, and a pagination token when needed to the YouTube Data API endpoint at https://www.googleapis.com/youtube/v3/playlistItems. The API response is normalized and stored temporarily in WordPress transients for the configured freshness period, with up to 24 additional hours of retention for recovery when a refresh fails.
+
+API pagination retrieves the playlist during a server refresh; it is separate from the optional visitor-facing Pagination and Load more controls. Those controls make no additional playlist API requests. Newly revealed cards may load thumbnail images in the visitor's browser.
 
 Playlist thumbnail images load in a visitor's browser from the YouTube or Google-hosted image URLs returned by the API. The normal YouTube iframe player loads after a visitor selects a video. If API playlist data is unavailable, a fallback YouTube playlist iframe may load when the page loads. These browser requests can transmit technical information such as the visitor's IP address, browser user agent, referrer, and cookies to Google or YouTube.
 
@@ -43,63 +44,53 @@ Use of these services is subject to Google's terms and privacy policies:
 
 == Installation ==
 
-1. Upload the `public-signal-video-feed` folder to the `/wp-content/plugins/` directory, or install the plugin ZIP through the WordPress Plugins screen.
-2. Activate Public Signal Video Feed from the Plugins screen.
-3. Go to Settings > Video Feed.
-4. Add a YouTube Data API v3 key.
-5. Add the Video Feed block or shortcode to a page or post.
+1. Install and activate Public Signal Video Feed from the Plugins screen, or upload its folder to `/wp-content/plugins/`.
+2. Open Settings > Video Feed, enter a YouTube Data API v3 key, and save.
+3. Add the Video Feed block to a post or page and enter a public YouTube playlist URL. Alternatively, use the shortcode below.
 
-Block usage:
-
-1. Add the Video Feed block in the block editor.
-2. Enter a YouTube playlist URL in the block settings.
-3. Choose a grid or list layout.
-4. Optionally set a video limit or hide the channel name.
-5. Optionally open the Styles tab to override card, title, secondary-text, or border colors for that block.
+The block's Settings tab controls layout, limits, channel display, and navigation; Styles controls colors and card effects. The editor preview is noninteractive. Test playback and navigation on the published page.
 
 Basic shortcode:
 
 `[public_signal_video_feed url="https://www.youtube.com/playlist?list=PLAYLIST_ID"]`
 
-Optional shortcode attributes:
+Pagination example:
 
-`layout="grid"` or `layout="list"`
+`[public_signal_video_feed url="https://www.youtube.com/playlist?list=PLAYLIST_ID" navigation="pagination" per_page="6" page_numbers="true" limit="20"]`
 
-`limit="6"`
+Load more example:
 
-`show_channel="true"` or `show_channel="false"`
+`[public_signal_video_feed url="https://www.youtube.com/playlist?list=PLAYLIST_ID" navigation="load_more" per_page="6" limit="20"]`
 
-Example:
+Replace `PLAYLIST_ID` with your playlist ID. Navigation defaults to `none`; `per_page` accepts 1-100 (default 12). Page numbers apply only to Pagination. The total `limit` applies across all pages or loads; controls are omitted when results fit in one batch. Card shadow and hover lift default to off.
 
-`[public_signal_video_feed url="https://www.youtube.com/playlist?list=PLAYLIST_ID" layout="grid" limit="6" show_channel="true"]`
+See the [documentation](https://publicsignal.net/video-feed/docs/) for setup, all shortcode attributes, colors, and navigation details.
 
 == Frequently Asked Questions ==
 
-= Do I need a YouTube API key? =
+= How do I refresh a playlist? =
 
-Yes. The plugin uses the YouTube Data API v3 to retrieve playlist video details.
-
-= Does the plugin cache YouTube responses? =
-
-Yes. Playlist data is cached with WordPress transients. You can adjust the cache duration in Settings > Video Feed.
-
-Changing the API key or cache duration automatically invalidates existing caches. If a refresh fails, the last successful response may be used for up to 24 hours after its freshness period, with retries no more often than every 10 minutes. Failed pagination is never cached as a successful partial playlist.
+Use Clear Playlist Caches in Settings > Video Feed. Playlist data uses WordPress transients with a configurable freshness period (default 12 hours). Key or cache-duration changes invalidate cached data. Purge page caches separately if old HTML remains. See the [caching guide](https://publicsignal.net/video-feed/docs/).
 
 = How many playlist items can be retrieved? =
 
-Each refresh retrieves up to 500 playlist items within an eight-second request budget. Private, deleted, or malformed items may reduce the displayed count. The block and shortcode display limit applies after retrieval. Concurrent visitors share one refresh per playlist. Larger playlists should be split into smaller playlists when all items need to be displayed.
-
-= Can I still use the shortcode? =
-
-Yes. The block and shortcode are both supported. The block uses the same frontend rendering as the shortcode.
+Up to 500 playlist items per refresh. Private, deleted, or unusable entries can reduce the displayed count. Display limits apply after retrieval; split larger playlists if all items must appear.
 
 = Can each block use different colors? =
 
-Yes. Global colors are configured in Settings > Video Feed. A block can override any color from its Styles tab, and clearing an override restores the global value. Shortcodes use the global colors.
+Yes. Block Styles override global colors from Settings > Video Feed. Clearing an override restores the global value; empty global fields inherit the theme. Shortcodes use global colors.
 
-= Can I force the plugin to refresh playlist data? =
+= Does navigation change caching or existing feeds? =
 
-Yes. Use the Clear Playlist Caches button on the Video Feed settings page.
+Existing feeds remain unpaginated unless navigation is enabled. Both modes organize cards already in the initial HTML, without reducing API retrieval or page weight. Use a total limit or smaller playlist for lighter pages. Each feed has independent state that resets on reload and is not stored in URLs or browser storage.
+
+= What happens without JavaScript? =
+
+All permitted cards remain visible and link to YouTube; navigation controls stay hidden. Failed initialization also leaves cards available. Fallback embeds do not use feed navigation.
+
+= Are the navigation controls accessible? =
+
+Native buttons support keyboard use. Updates are announced, and the next Tab reaches the first new video. Focus indicators follow the site or browser. Test playback, captions, and announcements with your theme and assistive technology; see the [documentation](https://publicsignal.net/video-feed/docs/).
 
 = What happens if the YouTube API is unavailable? =
 
@@ -113,6 +104,13 @@ The plugin shows a generic availability message and provides a YouTube playlist 
 4. Configure cache settings and set a global default color palette for video feeds.
 
 == Changelog ==
+
+= 1.1.0 =
+
+* Added optional, responsive, and accessible Pagination and Load More navigation for blocks and shortcodes, with a configurable batch size and optional page numbers for Pagination.
+* Made video card shadows and hover lift effects opt-in through block Styles and shortcode attributes.
+* Refined video card focus styling to preserve rounded thumbnails and prevent unintended outlines when opening and closing playback, while maintaining keyboard accessibility.
+* Tested with WordPress 7.2.
 
 = 1.0.3 =
 
@@ -135,6 +133,10 @@ The plugin shows a generic availability message and provides a YouTube playlist 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+
+Adds optional Pagination and Load more. Existing feeds keep their layout and navigation settings. Enable card shadows or hover lift in block Styles or shortcode attributes to keep those effects.
 
 = 1.0.3 =
 

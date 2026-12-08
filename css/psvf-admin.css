@@ -1,8 +1,17 @@
 /* ==========================================================================
-   Video Feed Plugin: Admin Styles
+   Public Signal Video Feed: Admin Styles
+
+   1. Page layout, header, and notices
+   2. Settings panels and integration status
+   3. Form fields
+   4. Color previews and validation
+   5. Help text and commands
+   6. Responsive rules
    ========================================================================== */
 
+/* 1. Page layout, header, and notices */
 .psvf-admin-wrap {
+    --psvf-admin-space: 20px;
     max-width: 1050px;
     margin: 20px 20px 20px 0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -10,10 +19,10 @@
 
 .psvf-admin-header {
     background: #fff;
-    padding: 30px;
-    border-radius: 10px;
+    padding: var(--psvf-admin-space);
+    border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    margin-bottom: 25px;
+    margin-block-end: var(--psvf-admin-space);
     display: flex;
     align-items: center;
     border: 1px solid #e2e4e7;
@@ -22,18 +31,20 @@
 .psvf-admin-header-inner {
     display: flex;
     align-items: center;
+    gap: 16px;
 }
 
+/* Older admin screens may omit the theme variable; retain a usable accent. */
 .psvf-admin-header-icon {
     background: var(--wp-admin-theme-color, #3858e9);
     color: #fff;
-    width: 60px;
-    height: 60px;
-    border-radius: 12px;
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 20px;
 }
 
 .psvf-admin-header-icon .dashicons {
@@ -56,28 +67,36 @@
     font-size: 1.05rem;
 }
 
+/* Space notices below the description after WordPress moves them here. */
 .psvf-admin-header-copy > .notice {
     margin: 16px 0 0;
 }
 
 .psvf-admin-grid {
     display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 25px;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--psvf-admin-space);
 }
 
+.psvf-main-col > form,
+.psvf-side-col {
+    display: grid;
+    gap: var(--psvf-admin-space);
+}
+
+/* 2. Settings panels and integration status */
 .psvf-card {
     background: #fff;
-    border-radius: 10px;
+    border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     border: 1px solid #e2e4e7;
-    margin-bottom: 25px;
     overflow: hidden;
 }
 
 .psvf-card-header {
     background: #fbfbfc;
-    padding: 15px 25px;
+    padding: 12px var(--psvf-admin-space);
     border-bottom: 1px solid #e2e4e7;
     display: flex;
     align-items: center;
@@ -119,7 +138,7 @@
 }
 
 .psvf-card-body {
-    padding: 25px;
+    padding: var(--psvf-admin-space);
 }
 
 .psvf-card-body > :first-child {
@@ -130,6 +149,7 @@
     margin-bottom: 0;
 }
 
+/* 3. Form fields */
 .psvf-form-row {
     margin-bottom: 20px;
 }
@@ -152,17 +172,26 @@
     border: 1px solid #8c8f94;
     border-radius: 6px;
     font-size: 14px;
-    transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .psvf-input-small {
     max-width: 100px;
 }
 
-.psvf-input:focus {
-    border-color: var(--wp-admin-theme-color, #3858e9);
-    box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
-    outline: none;
+/* 4. Color previews and validation */
+.psvf-color-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.psvf-color-grid > .psvf-form-row,
+.psvf-color-grid .psvf-color-grid-note {
+    margin: 0;
+}
+
+.psvf-color-grid-note {
+    grid-column: 1 / -1;
 }
 
 .psvf-color-control {
@@ -175,6 +204,7 @@
     flex: 1 1 auto;
 }
 
+/* A checkerboard beneath the color layer exposes alpha transparency. */
 .psvf-color-preview {
     --psvf-preview-color: transparent;
     background-color: #fff;
@@ -220,6 +250,7 @@
     overflow-wrap: anywhere;
 }
 
+/* 5. Help text and commands */
 .psvf-help-text,
 .psvf-admin-muted {
     color: #646970;
@@ -246,12 +277,8 @@
 }
 
 .psvf-admin-footer {
-    margin-top: 0;
+    margin: 0;
     font-size: 14px;
-}
-
-.psvf-submit-row {
-    margin-bottom: 40px;
 }
 
 .psvf-cache-form {
@@ -264,15 +291,32 @@
     justify-content: center;
 }
 
+.psvf-admin-wrap .button.psvf-documentation-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-block-start: 12px;
+    text-align: center;
+}
+
+/* Keep the glyph in its own square line box instead of the core button line height. */
+.psvf-admin-wrap .button.psvf-documentation-link .dashicons {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    line-height: 1;
+}
+
 .psvf-code-snippet {
     display: block;
     padding: 12px;
     background: #f0f0f1;
-    border-left: 4px solid var(--wp-admin-theme-color, #3858e9);
+    border-inline-start: 4px solid var(--wp-admin-theme-color, #3858e9);
     border-radius: 4px;
     font-family: monospace;
     font-size: 13px;
-    margin: 8px 0 18px 0;
+    margin: 0 0 12px;
     color: #1d2327;
     line-height: 1.5;
 }
@@ -280,30 +324,53 @@
 .psvf-code-heading {
     font-size: 14px;
     line-height: 1.4;
-    margin: 22px 0 8px 0;
+    margin: 0 0 6px;
 }
 
-.psvf-list {
-    list-style: disc;
-    margin-left: 20px;
+.psvf-shortcode-options {
+    border-block-start: 1px solid #e2e4e7;
+}
+
+.psvf-shortcode-options summary {
+    cursor: pointer;
+    padding-block: 8px;
+    font-weight: 600;
+}
+
+.psvf-parameter-list {
+    margin: 0;
+}
+
+.psvf-parameter-list > div {
+    padding-block: 8px;
+    border-block-start: 1px solid #e2e4e7;
+}
+
+.psvf-parameter-list dd {
+    margin: 4px 0 0;
     color: #50575e;
-    font-size: 14px;
+    line-height: 1.5;
 }
 
-.psvf-list li {
-    margin-bottom: 8px;
-}
-
+/* 6. Responsive rules */
 @media (max-width: 900px) {
     .psvf-admin-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 @media (max-width: 600px) {
+    .psvf-admin-wrap {
+        --psvf-admin-space: 16px;
+    }
+
     .psvf-card-header {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .psvf-color-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .psvf-color-control {
